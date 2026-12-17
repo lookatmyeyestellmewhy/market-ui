@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0d14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="市场分析">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/icon-192.png">
+<title>A股每日工作台 · 宏观 / 市场 / 个股</title>
+<link rel="stylesheet" href="./assets/styles.css">
+<style>
+  .cloud-modal-bg{position:fixed;inset:0;background:rgba(5,8,14,.72);backdrop-filter:blur(6px);z-index:1200;display:none;align-items:center;justify-content:center;padding:16px}
+  .cloud-modal-bg.on{display:flex}
+  .cloud-modal{background:var(--card,#111722);color:var(--ink,#dbe2ee);border:1px solid var(--line,#232c3d);border-radius:10px;max-width:520px;width:100%;padding:20px 22px;box-shadow:0 18px 48px rgba(0,0,0,.45);font-size:13px;max-height:90vh;overflow-y:auto}
+  .cloud-modal h3{margin:0 0 6px;font-size:16px;color:var(--ink,#dbe2ee)}
+  .cloud-modal .desc{color:var(--muted,#78849a);font-size:12px;margin-bottom:14px;line-height:1.5}
+  .cloud-modal label{display:block;font-weight:600;margin:10px 0 4px;font-size:12px;color:var(--ink2,#aab5c8)}
+  .cloud-modal input,.cloud-modal select{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--line,#232c3d);border-radius:6px;font-size:13px;background:var(--card2,#161d2b);color:var(--ink,#dbe2ee);outline:none}
+  .cloud-modal input:focus,.cloud-modal select:focus{border-color:var(--accent,#f0b429)}
+  .cloud-modal .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .cloud-modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+  .boot-mask{position:fixed;inset:0;background:var(--bg,#0a0d14);z-index:1100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:13px;color:var(--muted)}
+  .boot-mask.hide{display:none}
+</style>
+</head>
+<body>
+
+<div class="boot-mask" id="bootMask">
+  <div>正在按需加载最新工作台数据…</div>
+  <div style="font-size:11px;opacity:.75" id="bootSub">分片按需模式 · 极速省流</div>
+</div>
+
+<div class="top"><div class="top-in">
+  <div class="brand"><div class="mark">研</div><h1>DAILY STOCK MARKET</h1><span class="sub">MACRO / MARKET / EQUITY · 同花顺口径 · 每日体检</span></div>
+  <div class="top-sp"></div>
+  <div class="status"><span class="dot" id="sdot"></span><span id="stxt">就绪</span></div>
+  <button class="tbtn primary" id="btnAiRemote" title="手机直接向电脑上的 Antigravity 发指令">AI 遥控</button>
+  <button class="tbtn" id="btnExport" title="导出全部已加载数据为 JSON 备份">导出备份</button>
+  <button class="tbtn" id="btnImport" title="从 JSON 备份恢复">导入</button>
+  <button class="tbtn primary" id="btnSave">保存</button>
+  <button class="tbtn primary" id="btnRefreshPage" type="button" title="刷新最新页面与数据">刷新</button>
+  <div class="mktdp" id="mktDp">
+    <button class="mktdp-btn" id="mktDpBtn" type="button">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.2"/><path d="M2 6.5h12M5.5 1.8v2.4M10.5 1.8v2.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      <span id="mktDpText">—</span>
+    </button>
+    <div class="mktdp-pop" id="mktDpPop" hidden>
+      <div class="mktdp-head">
+        <button type="button" data-nav="y-1" title="上一年">«</button>
+        <button type="button" data-nav="m-1" title="上个月">‹</button>
+        <span id="mktDpYm">—</span>
+        <button type="button" data-nav="m1" title="下个月">›</button>
+        <button type="button" data-nav="y1" title="下一年">»</button>
+      </div>
+      <div class="mktdp-week"><i>日</i><i>一</i><i>二</i><i>三</i><i>四</i><i>五</i><i>六</i></div>
+      <div class="mktdp-days" id="mktDpDays"></div>
+      <div class="mktdp-foot"><span id="mktDpCnt"></span><button type="button" id="mktDpToday">回到今天</button></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="tabs"><div class="tabs-in">
+  <button class="tab" data-v="macro"><span class="tn">01</span> 宏观数据<span class="cnt" id="cntMacro">0</span></button>
+  <button class="tab on" data-v="market"><span class="tn">02</span> 市场数据<span class="cnt" id="cntMarket">0</span></button>
+  <button class="tab" data-v="stock"><span class="tn">03</span> 个股分析<span class="cnt" id="cntStock">0</span></button>
+  <div class="tabs-sp"></div>
+</div></div>
+
+<div class="wrap">
+  <!-- ============ 01 宏观 ============ -->
+  <section class="view" id="v-macro"><div class="layout">
+    <aside class="side">
+      <div class="side-h"><div class="t">月度存档 <small id="macroCnt"></small></div></div>
+      <div class="slist" id="macroList"></div>
+      <div class="side-add"><button id="macroNew">+ 新建月份</button></div>
+    </aside>
+    <div class="main">
+      <div class="pagehead">
+        <div><div class="tt">宏观数据 <span class="badge" id="macroBadge">MONTHLY</span></div><div class="ds">月度跟踪 · 宏观面 / 估值面 / 资金面 / 政策面 / 市场表现</div></div>
+      </div>
+      <div id="macroBody"></div>
+    </div>
+  </div></section>
+
+  <!-- ============ 02 市场 ============ -->
+  <section class="view on" id="v-market"><div class="layout" style="grid-template-columns:minmax(0,1fr)">
+    <div class="main">
+      <div class="pagehead">
+        <div><div class="tt">市场数据</div><div class="ds">每日跟踪 · 整体 / 账户 / 资金 / 涨跌 / 板块 / 全景图</div></div>
+        <div class="acts">
+          <input type="date" id="marketDate" style="display:none">
+        </div>
+      </div>
+      <div id="marketBody"></div>
+    </div>
+  </div></section>
+
+  <!-- ============ 03 个股 ============ -->
+  <section class="view" id="v-stock"><div class="layout">
+    <aside class="side">
+      <div class="side-h"><div class="t">个股档案 <small id="stockCnt"></small></div><div class="d">已分析台账 · 点击翻阅</div></div>
+      <div class="search"><svg width="12" height="12" viewBox="0 0 12 12"><circle cx="5" cy="5" r="3.5" stroke="#8b8d84" fill="none"/><path d="M8 8l3 3" stroke="#8b8d84"/></svg><input id="stockSearch" placeholder="搜索名称 / 代码 / 行业 / 拼音首字母"></div>
+      <div class="slist" id="stockList"></div>
+    </aside>
+    <div class="main">
+      <div class="pagehead">
+        <div><div class="tt">个股情况 <span class="badge">DEEP DIVE</span></div><div class="ds">档案 / 概览 / 行业 / 业务 / 股权 / 风险 / 财务 / 估值 / 资金 / 消息 / 芒格 / 结论</div></div>
+      </div>
+      <div id="candBox"></div>
+      <div id="stockBody"></div>
+    </div>
+  </div></section>
+</div>
+
+<div class="foot">
+  <div id="footMeta"></div>
+  <div class="source" id="globalSource"></div>
+</div>
+
+<div class="lightbox" id="lightbox"><span class="x">×</span><img id="lbImg" src=""><div class="cap" id="lbCap"></div></div>
+<div id="toast"></div>
+<input type="file" id="fileImport" accept="application/json" style="display:none">
+<input type="file" id="fileImage" accept="image/*" style="display:none">
+
+<!-- 云端存储设置弹窗 -->
+<div class="cloud-modal-bg" id="cloudModal">
+  <div class="cloud-modal">
+    <h3>线上存储与同步设置</h3>
+    <div class="desc">本工作台采用分片按需加载（首屏 &lt;120KB）。编辑时只保存当前修改的单个 JSON 分片，不重写全量数据。</div>
+    <label>存储模式</label>
+    <select id="cfgMode">
+      <option value="auto">本地服务 / 浏览器离线缓存（默认）</option>
+      <option value="github">GitHub Contents API 直连（静态托管推荐）</option>
+      <option value="worker">自定义 Worker / REST API</option>
+    </select>
+    <div id="cfgGithubBox" style="display:none">
+      <div class="row2">
+        <div><label>GitHub 用户名 / Org</label><input id="cfgGhOwner" placeholder="例如 rainlymoon"></div>
+        <div><label>仓库名</label><input id="cfgGhRepo" placeholder="例如 ashare-workbench"></div>
+      </div>
+      <div class="row2">
+        <div><label>分支</label><input id="cfgGhBranch" placeholder="main"></div>
+        <div><label>Personal Access Token (仅存本地)</label><input id="cfgGhToken" type="password" placeholder="github_pat_..."></div>
+      </div>
+    </div>
+    <div id="cfgWorkerBox" style="display:none">
+      <label>Worker Endpoint URL</label>
+      <input id="cfgWorkerUrl" placeholder="https://your-worker.workers.dev">
+      <label>Bearer Token（可选）</label>
+      <input id="cfgWorkerToken" type="password" placeholder="可选鉴权密钥">
+    </div>
+    <div style="margin-top:12px;font-size:12px;color:var(--muted)" id="cfgQueueInfo">待同步队列：0 条</div>
+    <div class="acts">
+      <button class="tbtn" id="btnFlushQueue" type="button">立即同步队列</button>
+      <button class="tbtn" id="btnCloudClose" type="button">取消</button>
+      <button class="tbtn primary" id="btnCloudSave" type="button">保存设置</button>
+    </div>
+  </div>
+</div>
+
+<!-- 远程访问密码弹窗 -->
+<div class="cloud-modal-bg" id="authModal" style="z-index:1300">
+  <div class="cloud-modal" style="max-width:380px">
+    <h3>解锁 A股每日工作台</h3>
+    <div class="desc">当前通过远程网络访问你的 MacBook Air 服务器，请输入访问密码（验证后本设备 30 天免重登）。</div>
+    <label for="authPassInput">访问密码</label>
+    <input id="authPassInput" type="password" autocomplete="current-password" placeholder="输入 Mac 终端显示的访问密码">
+    <div class="auth-err" id="authError"></div>
+    <div class="acts">
+      <button class="tbtn primary" id="btnAuthLogin" type="button">解锁工作台</button>
+    </div>
+  </div>
+</div>
+
+<!-- 远程 Mac 分析与抓取控制弹窗 -->
+<div class="cloud-modal-bg" id="remoteModal">
+  <div class="cloud-modal" style="max-width:560px">
+    <h3>Mac 服务器远程控制</h3>
+    <div class="desc" id="remoteSysInfo">正在读取 Mac 状态…</div>
+    <div class="remote-actions">
+      <button class="tbtn" type="button" data-remote-task="fetch_market">拉取最新行情快照</button>
+      <button class="tbtn" type="button" data-remote-task="fetch_macro">拉取宏观快照</button>
+      <button class="tbtn" type="button" data-remote-task="hithink_status">检查同花顺通道</button>
+      <button class="tbtn" type="button" data-remote-task="rebuild_index">重建工作台索引</button>
+    </div>
+    <div class="remote-stock-row">
+      <input id="remoteStockCode" type="text" inputmode="numeric" maxlength="6" placeholder="输入 6 位代码，如 600519">
+      <button class="tbtn primary" id="btnRemoteStockRun" type="button">抓取个股快照</button>
+    </div>
+    <div class="remote-task-st" id="remoteTaskStatus">点击上方按钮可让家里 Mac 在后台执行抓取或刷新索引</div>
+    <pre class="remote-log" id="remoteTaskLog"></pre>
+    <div class="acts">
+      <button class="tbtn" id="btnRemoteReload" type="button">刷新页面最新数据</button>
+      <button class="tbtn" id="btnRemoteClose" type="button">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 手机 AI 遥控 Antigravity 弹窗 -->
+<div class="cloud-modal-bg" id="aiModal">
+  <div class="cloud-modal" style="max-width:600px">
+    <h3>AI 遥控 · 直连电脑 Antigravity</h3>
+    <div class="ai-status" id="aiBridgeStatus">正在检测本机 Antigravity 连接…</div>
+    <textarea id="aiPromptInput" rows="3" placeholder="直接打字给家里电脑上的 Antigravity 发任务…（例如：帮我更新今天的市场分片数据）"></textarea>
+    <div class="ai-bar">
+      <select id="aiModelSelect">
+        <option value="pro" selected>深度模式 (pro)</option>
+        <option value="flash">快速模式 (flash)</option>
+      </select>
+      <button class="tbtn primary" id="btnAiSend" type="button">发送指令给电脑</button>
+    </div>
+    <div class="remote-task-st" id="aiRunStatus">等待发送指令</div>
+    <div class="ai-reply" id="aiReplyBox">发送指令后，电脑上的 Antigravity 会自动在后台干活，并把结果实时回传到这里。</div>
+    <div class="acts">
+      <button class="tbtn" id="btnAiClose" type="button">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script src="./assets/cloud-adapter.js"></script>
+<script src="./assets/remote-panel.js"></script>
+<script src="./assets/pinyin.js"></script>
+<script src="./assets/app.js"></script>
+</body>
+</html>
